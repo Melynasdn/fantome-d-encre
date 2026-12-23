@@ -105,6 +105,8 @@ public static class FinalBuilder
         DressReadingRoom(decor);
         DressChase(decor);
         DressDesk(decor);
+        if (StylizedKit.Available) StylizedKit.DressAll(decor, greybox);   // les modèles du pack Stylized Library
+        LanternKit.DressProps(decor);                                         // les accessoires du pack props v2
     }
 
     static float WallHeight(Transform room)
@@ -201,56 +203,234 @@ public static class FinalBuilder
             // Laisser la place aux vitraux (fenêtre du pupitre : on coupe la rangée en deux)
             if (room.name.StartsWith("S7") && w.name == "Mur_Nord")
             {
-                DecorKit.ShelfRun(wood, books, cols, a, new Vector3(57.4f, 0, a.z), inward, 0f, shelfH);
-                DecorKit.ShelfRun(wood, books, cols, new Vector3(62.6f, 0, a.z), b, inward, 0f, shelfH);
+                Run(wood, books, parent, cols, a, new Vector3(57.4f, 0, a.z), inward, 0f, shelfH);
+                Run(wood, books, parent, cols, new Vector3(62.6f, 0, a.z), b, inward, 0f, shelfH);
                 continue;
             }
-            DecorKit.ShelfRun(wood, books, cols, a, b, inward, 0f, shelfH);
+            Run(wood, books, parent, cols, a, b, inward, 0f, shelfH);
 
             // Le hall : un 2e étage d'étagères au niveau de la galerie (sauf derrière le grand vitrail)
             if (hall)
             {
                 if (w.name == "Mur_Nord")
                 {
-                    DecorKit.ShelfRun(wood, books, cols, a, new Vector3(-3.4f, 0, a.z), inward, 4.0f, 5f);
-                    DecorKit.ShelfRun(wood, books, cols, new Vector3(3.4f, 0, a.z), b, inward, 4.0f, 5f);
+                    Run(wood, books, parent, cols, a, new Vector3(-3.4f, 0, a.z), inward, 4.0f, 5f);
+                    Run(wood, books, parent, cols, new Vector3(3.4f, 0, a.z), b, inward, 4.0f, 5f);
                 }
-                else DecorKit.ShelfRun(wood, books, cols, a, b, inward, 4.0f, 5f);
+                else Run(wood, books, parent, cols, a, b, inward, 4.0f, 5f);
             }
         }
         DecorKit.FinishShelves(wood, books, parent, room.name);
     }
 
-    // ---------- 1 · Hall : lustre, grand vitrail avec l'ombre, tapis, bannières, chandeliers, rambarde ----------
+    const bool UsePackBookcases = false;
+
+    // Une rangée d'étagères : vrais modèles du pack s'il est importé, sinon nos étagères procédurales
+    static void Run(DecorKit.MeshBuilder wood, DecorKit.MeshBuilder books, Transform parent, Transform cols,
+                    Vector3 a, Vector3 b, Vector3 inward, float baseY, float h)
+    {
+        // Les bibliothèques du pack sont VIDES : sur les murs, on garde nos étagères remplies de livres.
+        // (Pour les essayer quand même : mettre UsePackBookcases à true.)
+        if (UsePackBookcases && StylizedKit.Available) StylizedKit.ShelfRun(parent, cols, a, b, inward, baseY, h);
+        else DecorKit.ShelfRun(wood, books, cols, a, b, inward, baseY, h);
+    }
+
+    // ---------- 1 · Hall « cathédrale » : galeries latérales sur arcades, piliers, grand escalier,
+    //            tables de lecture, sphère armillaire, globe, buste, lustre, vitrail encadré ----------
     static void DressHall(Transform decor)
     {
         Transform d = new GameObject("Hall_Accessoires").transform;
         d.SetParent(decor, false);
 
-        DecorKit.Chandelier(d, new Vector3(0f, 8.8f, 9f), 2.2f, 12f);
+        DecorKit.Chandelier(d, new Vector3(0f, 8.8f, 9f), 2.4f, 12f);
         DecorKit.Window(d, new Vector3(0f, 8f, 23.7f), Vector3.back, 4.6f, 7.6f, 12f);
         BuildWindowSilhouette(d);
+        WindowFrame(d, new Vector3(0f, 8f, 23.6f), 4.6f, 7.6f);
 
-        GameObject carpet = DecorKit.Prim(PrimitiveType.Cube, "Tapis", d, new Vector3(0f, 0.015f, 9.5f), new Vector3(3f, 0.03f, 17f), DecorKit.Tapis);
+        // --- Tapis jusqu'au pied de l'escalier ---
+        GameObject carpet = DecorKit.Prim(PrimitiveType.Cube, "Tapis", d, new Vector3(0f, 0.015f, 6.8f), new Vector3(3f, 0.03f, 11.6f), DecorKit.Tapis);
         DecorKit.SetMat(carpet, DecorKit.Tapis, AutoTiling.Mode.Floor, new Vector2(3f, 6f));
 
-        // Bannières suspendues au plafond, face à l'entrée
+        // --- Grand escalier (16 marches de 25 cm = 4 m : le CharacterController les monte tout seul) ---
+        DecorKit.MeshBuilder stone = new DecorKit.MeshBuilder(), red = new DecorKit.MeshBuilder(), wood = new DecorKit.MeshBuilder();
+        Transform stairCols = new GameObject("Escalier_Collisions").transform;
+        stairCols.SetParent(d, false);
+        for (int i = 0; i < 16; i++)
+        {
+            float top = 0.25f * (i + 1), z0 = 12.6f + 0.4f * i;
+            Vector3 c = new Vector3(0f, top / 2f, z0 + 0.2f);
+            stone.Box(c, new Vector3(3.4f, top, 0.4f), Quaternion.identity, new Vector2(2f, 2f));
+            red.Box(new Vector3(0f, top + 0.012f, z0 + 0.2f), new Vector3(2.2f, 0.025f, 0.42f), Quaternion.identity, new Vector2(2.2f, 0.4f));
+            GameObject col = new GameObject("Marche_" + i);
+            col.transform.SetParent(stairCols, false);
+            col.transform.position = c;
+            col.AddComponent<BoxCollider>().size = new Vector3(3.4f, top, 0.4f);
+            col.isStatic = true;
+        }
+        // rampes de l'escalier (balustres + main courante inclinée)
+        float slope = Mathf.Atan2(4f, 6.4f) * Mathf.Rad2Deg;
+        for (int sgn = -1; sgn <= 1; sgn += 2)
+        {
+            for (int i = 0; i < 16; i += 2)
+                wood.Box(new Vector3(sgn * 1.6f, 0.25f * (i + 1) + 0.45f, 12.8f + 0.4f * i), new Vector3(0.07f, 0.9f, 0.07f), Quaternion.identity, Vector2.one);
+            wood.Box(new Vector3(sgn * 1.6f, 2.95f, 15.8f), new Vector3(0.12f, 0.08f, 7.6f), Quaternion.Euler(-slope, 0f, 0f), new Vector2(2f, 2f));
+        }
+
+        // --- Piliers + galeries latérales posées sur des arcades ---
+        float[] pillarZ = { 3f, 11f, 16f };
+        DecorKit.MeshBuilder arches = new DecorKit.MeshBuilder();
+        for (int sgn = -1; sgn <= 1; sgn += 2)
+        {
+            float x = sgn * 8.4f;
+            foreach (float z in pillarZ) Pillar(d, new Vector3(x, 0f, z), 2.4f);
+            arches.Box(new Vector3(sgn * 8.85f, 3.8f, 11f), new Vector3(1.8f, 0.4f, 16f), Quaternion.identity, new Vector2(2f, 2f));
+            DecorKit.ArchPanel(arches, new Vector3(x, 0, 3f),  new Vector3(x, 0, 11f), 2.6f, 3.6f, 0.85f, 0.5f);
+            DecorKit.ArchPanel(arches, new Vector3(x, 0, 11f), new Vector3(x, 0, 16f), 2.6f, 3.6f, 0.75f, 0.5f);
+            DecorKit.ArchPanel(arches, new Vector3(x, 0, 16f), new Vector3(x, 0, 19f), 2.6f, 3.6f, 0.6f, 0.5f);
+            GameObject slab = new GameObject("GalerieLaterale_Collision");
+            slab.transform.SetParent(d, false);
+            slab.transform.position = new Vector3(sgn * 8.85f, 3.8f, 11f);
+            slab.AddComponent<BoxCollider>().size = new Vector3(1.8f, 0.4f, 16f);
+            // balustrade de la galerie latérale
+            for (float z = 3.2f; z <= 18.9f; z += 0.6f)
+                wood.Box(new Vector3(sgn * 7.98f, 4.45f, z), new Vector3(0.07f, 0.9f, 0.07f), Quaternion.identity, Vector2.one);
+            wood.Box(new Vector3(sgn * 7.98f, 4.93f, 11f), new Vector3(0.14f, 0.08f, 16f), Quaternion.identity, new Vector2(2f, 2f));
+            // appliques sur les piliers
+            foreach (float z in pillarZ)
+                DecorKit.Sconce(d, new Vector3(x - sgn * 0.33f, 1.9f, z), new Vector3(-sgn, 0f, 0f), 6f, 1.3f);
+        }
+        // Piliers et arcades sous la galerie du fond (on laisse le passage de l'escalier libre)
+        Pillar(d, new Vector3(-4.6f, 0f, 19.3f), 2.4f);
+        Pillar(d, new Vector3(4.6f, 0f, 19.3f), 2.4f);
+        DecorKit.ArchPanel(arches, new Vector3(-8.4f, 0, 19.25f), new Vector3(-4.6f, 0, 19.25f), 2.6f, 3.55f, 0.7f, 0.5f);
+        DecorKit.ArchPanel(arches, new Vector3(4.6f, 0, 19.25f), new Vector3(8.4f, 0, 19.25f), 2.6f, 3.55f, 0.7f, 0.5f);
+        DecorKit.MeshObject("Arcades_Galeries", d, arches, DecorKit.BoisClair, "Hall_Arcades");
+        DecorKit.MeshObject("Escalier", d, stone, DecorKit.PierreClaire, "Hall_Escalier");
+        DecorKit.MeshObject("Escalier_Tapis", d, red, DecorKit.Tapis, "Hall_EscalierTapis");
+
+        // Balustrade de la galerie du fond, ouverte au-dessus de l'escalier
+        for (float x = -9.5f; x <= 9.51f; x += 0.6f)
+            if (Mathf.Abs(x) > 1.8f) wood.Box(new Vector3(x, 4.45f, 19.15f), new Vector3(0.07f, 0.9f, 0.07f), Quaternion.identity, Vector2.one);
+        wood.Box(new Vector3(-5.65f, 4.93f, 19.15f), new Vector3(7.7f, 0.08f, 0.14f), Quaternion.identity, new Vector2(2f, 2f));
+        wood.Box(new Vector3(5.65f, 4.93f, 19.15f), new Vector3(7.7f, 0.08f, 0.14f), Quaternion.identity, new Vector2(2f, 2f));
+        DecorKit.MeshObject("Balustrades", d, wood, DecorKit.BoisClair, "Hall_Balustrades");
+
+        // --- Tables de lecture avec chaises, bougies et livres ouverts ---
+        for (int sgn = -1; sgn <= 1; sgn += 2)
+            ReadingTable(d, new Vector3(sgn * 4.6f, 0f, 6.5f), Vector3.forward, 4.5f);
+
+        // --- Sphère armillaire et globe sur des socles ---
+        Armillary(d, new Vector3(-4.6f, 0f, 12.2f));
+        if (!StylizedKit.Available)
+        {
+        GameObject pedestal = DecorKit.Prim(PrimitiveType.Cylinder, "SocleGlobe", d, new Vector3(4.6f, 0.5f, 12.2f), new Vector3(0.5f, 0.5f, 0.5f), DecorKit.BoisClair, null, true);
+        DecorKit.Prim(PrimitiveType.Sphere, "Globe", d, new Vector3(4.6f, 1.38f, 12.2f), Vector3.one * 0.75f, DecorKit.Globe, Quaternion.Euler(0, 0, 23f));
+        DecorKit.Prim(PrimitiveType.Cylinder, "AxeGlobe", d, new Vector3(4.6f, 1.38f, 12.2f), new Vector3(0.03f, 0.48f, 0.03f), DecorKit.Laiton, Quaternion.Euler(0, 0, 23f));
+        }
+
+        // --- Buste sur la galerie, devant le vitrail ---
+        DecorKit.Prim(PrimitiveType.Cube, "SocleBuste", d, new Vector3(0f, 4.6f, 22.6f), new Vector3(0.7f, 1.2f, 0.7f), DecorKit.PierreClaire, null, true);
+        DecorKit.Prim(PrimitiveType.Cube, "Epaules", d, new Vector3(0f, 5.42f, 22.6f), new Vector3(0.75f, 0.4f, 0.4f), DecorKit.PierreClaire);
+        DecorKit.Prim(PrimitiveType.Sphere, "TeteBuste", d, new Vector3(0f, 5.9f, 22.6f), new Vector3(0.38f, 0.48f, 0.42f), DecorKit.PierreClaire);
+
+        // --- Bannières suspendues et chandeliers ---
         foreach (Vector3 p in new[] { new Vector3(-6f, 9f, 6f), new Vector3(6f, 9f, 6f), new Vector3(-6f, 9f, 14f), new Vector3(6f, 9f, 14f) })
         {
             DecorKit.Banner(d, p, Vector3.back);
             DecorKit.Prim(PrimitiveType.Cylinder, "Tringle", d, p + Vector3.up * 1.62f, new Vector3(0.05f, 0.9f, 0.05f), DecorKit.Laiton, Quaternion.Euler(0, 0, 90));
         }
-
-        foreach (Vector3 p in new[] { new Vector3(-8.3f, 0, 2.5f), new Vector3(8.3f, 0, 2.5f), new Vector3(-8.3f, 0, 13f), new Vector3(4.5f, 0, 18f) })
+        foreach (Vector3 p in new[] { new Vector3(-2.3f, 0, 12f), new Vector3(2.3f, 0, 12f), new Vector3(-6.2f, 0, 1.4f), new Vector3(6.2f, 0, 1.4f) })
             DecorKit.Candelabra(d, p);
         DecorKit.Candelabra(d, new Vector3(-8.5f, 4f, 22.5f), 1.4f);
         DecorKit.Candelabra(d, new Vector3(8.5f, 4f, 22.5f), 1.4f);
-
-        // Rambarde de la galerie
-        for (float x = -9.5f; x <= 9.51f; x += 1f)
-            DecorKit.Prim(PrimitiveType.Cylinder, "Barreau", d, new Vector3(x, 4.5f, 19.15f), new Vector3(0.07f, 0.5f, 0.07f), DecorKit.Bois);
-        DecorKit.Prim(PrimitiveType.Cube, "MainCourante", d, new Vector3(0f, 5.02f, 19.15f), new Vector3(19.2f, 0.08f, 0.14f), DecorKit.Bois);
+        DecorKit.Candelabra(d, new Vector3(-2.2f, 4f, 20f), 1.4f);
+        DecorKit.Candelabra(d, new Vector3(2.2f, 4f, 20f), 1.4f);
         DecorKit.Candle(d, new Vector3(7f, 3f, 15f), false);   // une bougie sur la pile de livres
+    }
+
+    // Un pilier en pierre claire : base, fût, chapiteau (avec collision)
+    static void Pillar(Transform parent, Vector3 floor, float height)
+    {
+        Transform p = new GameObject("Pilier").transform;
+        p.SetParent(parent, false);
+        DecorKit.Prim(PrimitiveType.Cube, "Base", p, floor + Vector3.up * 0.15f, new Vector3(0.9f, 0.3f, 0.9f), DecorKit.PierreClaire);
+        GameObject shaft = DecorKit.Prim(PrimitiveType.Cylinder, "Fut", p, floor + Vector3.up * (0.3f + (height - 0.3f) / 2f),
+                                         new Vector3(0.62f, (height - 0.3f) / 2f, 0.62f), DecorKit.PierreClaire, null, true);
+        shaft.isStatic = true;
+        DecorKit.Prim(PrimitiveType.Cube, "Chapiteau", p, floor + Vector3.up * (height + 0.1f), new Vector3(0.85f, 0.2f, 0.85f), DecorKit.PierreClaire);
+    }
+
+    // Une table de lecture avec 3 chaises de chaque côté, 2 bougies et des livres ouverts
+    static void ReadingTable(Transform parent, Vector3 center, Vector3 along, float length)
+    {
+        Transform t = new GameObject("TableDeLecture").transform;
+        t.SetParent(parent, false);
+        GameObject top = DecorKit.Prim(PrimitiveType.Cube, "Plateau", t, center + Vector3.up * 0.78f, new Vector3(1.4f, 0.08f, length), DecorKit.Bois, null, true);
+        GameObject legs = DecorKit.Prim(PrimitiveType.Cube, "Pieds", t, center + Vector3.up * 0.37f, new Vector3(1.1f, 0.74f, length - 0.4f), DecorKit.Bois, null, true);
+        if (StylizedKit.Available)
+        {
+            // Deux vraies tables bout à bout + des fauteuils (les blocs gardent la collision)
+            top.GetComponent<MeshRenderer>().enabled = false;
+            legs.GetComponent<MeshRenderer>().enabled = false;
+            for (int k = 0; k < 2; k++)
+            {
+                float z = center.z - length / 4f + k * length / 2f;
+                StylizedKit.Place("P_Table", t, new Vector3(center.x, 0f, z), 90f, new Vector3(length / 2f - 0.05f, 0.82f, 1.4f), false);
+                for (int s2 = -1; s2 <= 1; s2 += 2)
+                    StylizedKit.Place("P_Armchair", t, new Vector3(center.x + s2 * 1.15f, 0f, z), (s2 < 0 ? 90f : 270f) + StylizedKit.ArmchairYaw, new Vector3(0, 1.05f, 0));
+                StylizedKit.Place("P_Book_0" + (k + 2), t, new Vector3(center.x, 0.82f, z + 0.3f), 10f + k * 40f, new Vector3(0, 0.07f, 0));
+            }
+            DecorKit.Candle(t, new Vector3(center.x, 0.82f, center.z - length / 4f), true, 5f, 1.3f);
+            DecorKit.Candle(t, new Vector3(center.x, 0.82f, center.z + length / 4f), true, 5f, 1.3f);
+            return;
+        }
+        for (int i = 0; i < 3; i++)
+        {
+            float z = center.z - length / 2f + length * (i + 0.5f) / 3f;
+            for (int s = -1; s <= 1; s += 2)
+            {
+                Vector3 c = new Vector3(center.x + s * 1.05f, 0f, z);
+                DecorKit.Prim(PrimitiveType.Cube, "Assise", t, c + Vector3.up * 0.46f, new Vector3(0.48f, 0.08f, 0.48f), DecorKit.Velours);
+                DecorKit.Prim(PrimitiveType.Cube, "Pied", t, c + Vector3.up * 0.21f, new Vector3(0.4f, 0.42f, 0.4f), DecorKit.Bois);
+                DecorKit.Prim(PrimitiveType.Cube, "Dossier", t, c + new Vector3(s * 0.22f, 0.85f, 0f), new Vector3(0.06f, 0.72f, 0.46f), DecorKit.Velours);
+            }
+            DecorKit.Prim(PrimitiveType.Cube, "LivreOuvert", t, new Vector3(center.x, 0.835f, z), new Vector3(0.5f, 0.03f, 0.36f), DecorKit.Parchemin, Quaternion.Euler(0, 8f * (i - 1), 0));
+        }
+        DecorKit.Candle(t, new Vector3(center.x, 0.82f, center.z - length / 4f), true, 5f, 1.3f);
+        DecorKit.Candle(t, new Vector3(center.x, 0.82f, center.z + length / 4f), true, 5f, 1.3f);
+    }
+
+    // Une sphère armillaire en laiton (3 anneaux) sur un socle
+    static void Armillary(Transform parent, Vector3 floor)
+    {
+        DecorKit.Prim(PrimitiveType.Cylinder, "SocleArmillaire", parent, floor + Vector3.up * 0.5f, new Vector3(0.5f, 0.5f, 0.5f), DecorKit.BoisClair, null, true);
+        DecorKit.MeshBuilder rings = new DecorKit.MeshBuilder();
+        Vector3 c = floor + Vector3.up * 1.5f;
+        rings.Torus(c, Quaternion.identity, 0.45f, 0.025f);
+        rings.Torus(c, Quaternion.Euler(90f, 0f, 0f), 0.45f, 0.025f);
+        rings.Torus(c, Quaternion.Euler(60f, 0f, 35f), 0.42f, 0.02f);
+        rings.Torus(c, Quaternion.Euler(0f, 0f, 90f), 0.47f, 0.02f);
+        rings.Box(floor + Vector3.up * 1.1f, new Vector3(0.05f, 0.4f, 0.05f), Quaternion.identity, Vector2.one);
+        DecorKit.MeshObject("SphereArmillaire", parent, rings, DecorKit.Laiton, "Hall_Armillaire");
+        DecorKit.Prim(PrimitiveType.Sphere, "Centre", parent, c, Vector3.one * 0.12f, DecorKit.Or);
+    }
+
+    // Cadre en pierre autour du grand vitrail
+    static void WindowFrame(Transform parent, Vector3 center, float w, float h)
+    {
+        DecorKit.MeshBuilder f = new DecorKit.MeshBuilder();
+        f.Box(center + new Vector3(-w / 2f - 0.2f, -h / 2f + (h - w / 2f) / 2f, 0f), new Vector3(0.4f, h - w / 2f, 0.3f), Quaternion.identity, new Vector2(2f, 2f));
+        f.Box(center + new Vector3(w / 2f + 0.2f, -h / 2f + (h - w / 2f) / 2f, 0f), new Vector3(0.4f, h - w / 2f, 0.3f), Quaternion.identity, new Vector2(2f, 2f));
+        f.Box(center + new Vector3(0f, -h / 2f - 0.15f, 0f), new Vector3(w + 0.8f, 0.3f, 0.4f), Quaternion.identity, new Vector2(2f, 2f));
+        // l'arc du haut : 12 petits blocs le long d'un demi-cercle
+        Vector3 arcCenter = center + new Vector3(0f, h / 2f - w / 2f, 0f);
+        for (int i = 0; i < 12; i++)
+        {
+            float a = Mathf.PI * (i + 0.5f) / 12f;
+            Vector3 p = arcCenter + new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f) * (w / 2f + 0.2f);
+            f.Box(p, new Vector3(0.42f, w * Mathf.PI / 24f + 0.06f, 0.3f), Quaternion.Euler(0f, 0f, a * Mathf.Rad2Deg), new Vector2(2f, 2f));
+        }
+        DecorKit.MeshObject("CadreVitrail", parent, f, DecorKit.PierreClaire, "Hall_CadreVitrail");
     }
 
     // L'ombre qui passe derrière le grand vitrail (séquence 1)
@@ -298,10 +478,33 @@ public static class FinalBuilder
     {
         Transform d = new GameObject("Lecture_Accessoires").transform;
         d.SetParent(decor, false);
+        if (StylizedKit.Available)   // les blocs « Table_ » deviennent de vraies tables
+        {
+            Transform room = decor.parent.Find("S5_SalleDeLecture");
+            if (room != null)
+                foreach (Transform b in room)
+                    if (b.name.StartsWith("Table_")) StylizedKit.ReplaceTable(b, d);
+        }
         DecorKit.Window(d, new Vector3(83.73f, 6.7f, 60f), Vector3.left, 2.6f, 4.3f, 10f);
         foreach (Vector3 t in new[] { new Vector3(58, 0.8f, 55), new Vector3(70, 0.8f, 55), new Vector3(76, 0.8f, 60),
                                       new Vector3(58, 0.8f, 62), new Vector3(66, 0.8f, 63), new Vector3(74, 0.8f, 67) })
+        {
             DecorKit.Candle(d, t, true, 4.5f, 1.1f);
+            DecorKit.Prim(PrimitiveType.Cube, "LivreOuvert", d, t + new Vector3(0.6f, 0.02f, 0f), new Vector3(0.5f, 0.03f, 0.36f), DecorKit.Parchemin);
+            if (StylizedKit.Available)
+            {
+                StylizedKit.Place("P_Armchair", d, new Vector3(t.x - 0.6f, 0f, t.z - 1.1f), 0f + StylizedKit.ArmchairYaw, new Vector3(0, 1.05f, 0));
+                StylizedKit.Place("P_Armchair", d, new Vector3(t.x + 0.6f, 0f, t.z + 1.1f), 180f + StylizedKit.ArmchairYaw, new Vector3(0, 1.05f, 0));
+                continue;
+            }
+            for (int s = -1; s <= 1; s += 2)   // deux chaises de velours
+            {
+                Vector3 c = new Vector3(t.x + s * 0.6f, 0f, t.z + s * 1.05f);
+                DecorKit.Prim(PrimitiveType.Cube, "Assise", d, c + Vector3.up * 0.46f, new Vector3(0.48f, 0.08f, 0.48f), DecorKit.Velours);
+                DecorKit.Prim(PrimitiveType.Cube, "Dossier", d, c + new Vector3(0f, 0.85f, s * 0.22f), new Vector3(0.46f, 0.72f, 0.06f), DecorKit.Velours);
+                DecorKit.Prim(PrimitiveType.Cube, "Pied", d, c + Vector3.up * 0.21f, new Vector3(0.4f, 0.42f, 0.4f), DecorKit.Bois);
+            }
+        }
     }
 
     static void DressChase(Transform decor)

@@ -46,20 +46,20 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Librarian
   waypoints: []
-  patrolSpeed: 1.6
-  waitAtPoint: 2
+  patrolSpeed: 1.3
+  waitAtPoint: 2.5
   lookAroundAngle: 45
   turnSpeed: 4
   lantern: {fileID: 6014811910231678641}
-  viewDistance: 9
-  viewAngle: 32
-  detectTime: 0.35
+  viewDistance: 7.5
+  viewAngle: 26
+  detectTime: 0.8
   wallMask:
     serializedVersion: 2
     m_Bits: 129
   calmColor: {r: 0.81, g: 0.89, b: 1, a: 1}
   alertColor: {r: 1, g: 0.15, b: 0.1, a: 1}
-  huntSpeed: 3.5
+  huntSpeed: 2.8
 --- !u!1 &1527946324667179112
 GameObject:
   m_ObjectHideFlags: 0

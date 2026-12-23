@@ -95,4 +95,44 @@ public static class CaptureTool
         UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(UnityEngine.SceneManagement.SceneManager.GetActiveScene());
         Debug.Log("Ambiance : " + RenderSettings.ambientLight + "  exposition : " + (p != null && p.TryGet(out ColorAdjustments c2) ? c2.postExposure.value : 0f));
     }
+
+    // ---------- Captures « de cinéma » depuis l'éditeur (pas besoin de Play) ----------
+    [MenuItem("Fantôme d'Encre/Outils/Captures des salles (éditeur)")]
+    static void CaptureRooms()
+    {
+        Shot(new Vector3(0f, 2.1f, 0.7f),   new Vector3(0f, 4.2f, 18f),  "Hall");
+        Shot(new Vector3(-7.5f, 5.6f, 20.5f), new Vector3(3f, 1.5f, 5f), "Hall_Galerie");
+        Shot(new Vector3(28f, 3.2f, 17f),   new Vector3(31f, 0.5f, 30f), "Archives");
+        Shot(new Vector3(66f, 3f, 49.2f),   new Vector3(68f, 1f, 64f),   "Lecture");
+        Shot(new Vector3(60f, 2.2f, 133f),  new Vector3(60f, 2f, 146f),  "Pupitre");
+    }
+
+    static void Shot(Vector3 pos, Vector3 target, string name)
+    {
+        GameObject go = new GameObject("CaptureCam");
+        Camera cam = go.AddComponent<Camera>();
+        go.transform.position = pos;
+        go.transform.LookAt(target);
+        cam.fieldOfView = 55f;
+        cam.clearFlags = CameraClearFlags.SolidColor;
+        cam.backgroundColor = new Color32(0x07, 0x06, 0x0B, 255);
+        UniversalAdditionalCameraData data = go.AddComponent<UniversalAdditionalCameraData>();
+        data.renderPostProcessing = true;
+        data.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
+
+        Directory.CreateDirectory("Captures");
+        RenderTexture rt = new RenderTexture(1920, 1080, 24, RenderTextureFormat.ARGB32);
+        cam.targetTexture = rt;
+        cam.Render();
+        RenderTexture.active = rt;
+        Texture2D tex = new Texture2D(1920, 1080, TextureFormat.RGB24, false);
+        tex.ReadPixels(new Rect(0, 0, 1920, 1080), 0, 0);
+        tex.Apply();
+        RenderTexture.active = null;
+        File.WriteAllBytes("Captures/salle_" + name + ".png", tex.EncodeToPNG());
+        Object.DestroyImmediate(tex);
+        rt.Release();
+        Object.DestroyImmediate(go);
+        Debug.Log("📸 Captures/salle_" + name + ".png");
+    }
 }

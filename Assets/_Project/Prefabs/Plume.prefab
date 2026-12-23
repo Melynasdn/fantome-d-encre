@@ -2032,6 +2032,7 @@ GameObject:
   - component: {fileID: 451799329940567734}
   - component: {fileID: 7392119725271748730}
   - component: {fileID: 6025964099994626476}
+  - component: {fileID: 4387606761364279667}
   m_Layer: 6
   m_Name: Plume
   m_TagString: Player
@@ -2137,7 +2138,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PlumePhase
   maxGauge: 3
   drainPerSecond: 1
-  rechargePerSecond: 1
+  rechargePerSecond: 1.5
   minGaugeToStart: 0.25
   phaseWallLayerName: PhaseWall
   phaseMaterial: {fileID: 2100000, guid: 3032ae967fdae2844b9d54b71e1ac7c9, type: 2}
@@ -2155,11 +2156,25 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlumeHealth
   maxHearts: 3
-  invulnerableTime: 1.5
+  invulnerableTime: 2.2
   knockbackSide: 4
   knockbackUp: 6
   fallLimitY: -10
   faintDuration: 2
+--- !u!114 &4387606761364279667
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8187861102175818634}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a78fa88abe1087c4796d50748337a1ae, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlumeCameraFade
+  hideDistance: 1.3
+  centerHeight: 1
 --- !u!1 &8257370270727346519
 GameObject:
   m_ObjectHideFlags: 0

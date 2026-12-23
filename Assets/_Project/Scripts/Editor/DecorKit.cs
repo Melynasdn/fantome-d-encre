@@ -19,7 +19,8 @@ public static class DecorKit
     // ---------- Les matériaux (créés une fois, réutilisés) ----------
     public static Material Marbre, Pierre, Bois, Livres, EtagerePleine, PileLivres, Tapis, Plafond,
                            Vitrail, NuitVitrail, Banniere, Faisceau, Encre, EtagereMagique, Bougie, Flamme,
-                           Laiton, Parchemin, Or, LivreBonus, Energie, CoeurRouge, Rune, Ombre, OmbreLanterne;
+                           Laiton, Parchemin, Or, LivreBonus, Energie, CoeurRouge, Rune, Ombre, OmbreLanterne,
+                           PierreClaire, Velours, BoisClair, Globe;
 
     public static void PrepareAll()
     {
@@ -47,12 +48,21 @@ public static class DecorKit
         CoeurRouge    = Lit("M_CoeurRouge",    null, new Color32(0xAA, 0x28, 0x3C, 255), 0.6f, new Color(1.5f, 0.3f, 0.4f));
         Ombre         = Lit("M_Ombre",         null, new Color(0.01f, 0.01f, 0.015f), 0f);
         OmbreLanterne = Lit("M_OmbreLanterne", null, new Color(0.8f, 0.9f, 1f), 0.5f, new Color(3f, 3.4f, 4f));
+        PierreClaire  = Lit("M_PierreClaire",  "T_Pierre",     new Color(1.35f, 1.28f, 1.3f), 0.3f);
+        Velours       = Lit("M_Velours",       null, new Color32(0x71, 0x1E, 0x2A, 255), 0.25f);
+        BoisClair     = Lit("M_BoisClair",     "T_Bois",       new Color(1.6f, 1.25f, 1f), 0.45f);
+        Globe         = Lit("M_Globe",         null, new Color32(0x2E, 0x4A, 0x6A, 255), 0.7f, new Color(0.02f, 0.04f, 0.08f));
+        Marbre.SetFloat("_Smoothness", 0.88f);   // sol très brillant (reflets des bougies)
         NuitVitrail   = Lit("M_NuitVitrail",   null, new Color(0.02f, 0.03f, 0.08f), 0f, new Color(0.05f, 0.08f, 0.25f));
 
         Vitrail = Lit("M_Vitrail", "T_Vitrail", new Color(1f, 1f, 1f, 0.82f), 0.6f, new Color(1.6f, 1.6f, 1.9f), 0f, true);
         if (Vitrail.GetTexture("_EmissionMap") == null) Vitrail.SetTexture("_EmissionMap", Tex("T_Vitrail"));
         EtagereMagique = Lit("M_EtagereMagique", "T_Livres", new Color(0.35f, 0.95f, 1f, 0.6f), 0.7f, new Color(0.15f, 0.75f, 0.9f), 0f, true);
-        if (EtagereMagique.GetTexture("_EmissionMap") == null) EtagereMagique.SetTexture("_EmissionMap", Tex("T_Livres"));
+        // Étagère magique : les livres restent lisibles, la lueur cyan est uniforme (pas de vert)
+        EtagereMagique.SetColor("_BaseColor", new Color(0.55f, 0.95f, 1f, 0.55f));
+        EtagereMagique.SetTexture("_EmissionMap", null);
+        EtagereMagique.SetColor("_EmissionColor", new Color(0.05f, 0.42f, 0.5f));
+        EditorUtility.SetDirty(EtagereMagique);
         Rune = Lit("M_Rune", null, new Color(0.9f, 0.68f, 0.38f, 0.35f), 0.5f, new Color(0.9f, 0.6f, 0.25f), 0f, true);
 
         Banniere = Lit("M_Banniere", "T_Banniere", Color.white, 0.2f);
@@ -219,6 +229,45 @@ public static class DecorKit
 
         public bool Empty => v.Count == 0;
 
+        // Un quadrilatère (a, b, c, d dans le sens des aiguilles d'une montre, vu de face)
+        public void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector2 ua, Vector2 ub, Vector2 uc, Vector2 ud)
+        {
+            Vector3 nl = Vector3.Cross(b - a, c - a).normalized;
+            int s = v.Count;
+            v.Add(a); v.Add(b); v.Add(c); v.Add(d);
+            n.Add(nl); n.Add(nl); n.Add(nl); n.Add(nl);
+            uv.Add(ua); uv.Add(ub); uv.Add(uc); uv.Add(ud);
+            t.Add(s); t.Add(s + 1); t.Add(s + 2);
+            t.Add(s); t.Add(s + 2); t.Add(s + 3);
+        }
+
+        // Un tore (anneau) : pour la sphère armillaire
+        public void Torus(Vector3 center, Quaternion rot, float R, float r, int seg = 32, int sides = 8)
+        {
+            int s = v.Count;
+            for (int i = 0; i <= seg; i++)
+            {
+                float a = i * Mathf.PI * 2f / seg;
+                Vector3 ringCenter = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * R;
+                for (int j = 0; j <= sides; j++)
+                {
+                    float b = j * Mathf.PI * 2f / sides;
+                    Vector3 nl = new Vector3(Mathf.Cos(a) * Mathf.Cos(b), Mathf.Sin(b), Mathf.Sin(a) * Mathf.Cos(b));
+                    v.Add(center + rot * (ringCenter + nl * r));
+                    n.Add(rot * nl);
+                    uv.Add(new Vector2(i / (float)seg, j / (float)sides));
+                }
+            }
+            for (int i = 0; i < seg; i++)
+                for (int j = 0; j < sides; j++)
+                {
+                    int a0 = s + i * (sides + 1) + j, a1 = a0 + sides + 1;
+                    t.Add(a0); t.Add(a0 + 1); t.Add(a1);
+                    t.Add(a1); t.Add(a0 + 1); t.Add(a1 + 1);
+                }
+        }
+
+
         public Mesh ToMesh(string name)
         {
             Mesh m = new Mesh { name = name, indexFormat = IndexFormat.UInt32 };
@@ -227,6 +276,43 @@ public static class DecorKit
             m.RecalculateTangents();
             return m;
         }
+    }
+
+    // Une arcade : un bloc plat en haut et COURBE en bas, entre deux piliers
+    public static void ArchPanel(MeshBuilder mb, Vector3 from, Vector3 to, float ySpring, float yTop, float rise, float depth)
+    {
+        Vector3 dir = to - from; dir.y = 0f;
+        float span = dir.magnitude;
+        dir.Normalize();
+        Vector3 side = Vector3.Cross(Vector3.up, dir) * (depth / 2f);
+        float R = (span * span / 4f + rise * rise) / (2f * rise);      // rayon de l'arc
+        int segs = 16;
+        System.Func<float, float> arcY = x => ySpring + rise - R + Mathf.Sqrt(Mathf.Max(0f, R * R - (x - span / 2f) * (x - span / 2f)));
+        for (int i = 0; i < segs; i++)
+        {
+            float x0 = span * i / segs, x1 = span * (i + 1) / segs;
+            Vector3 p0 = from + dir * x0, p1 = from + dir * x1;
+            float y0 = arcY(x0), y1 = arcY(x1);
+            Vector2 u0 = new Vector2(x0 / 2f, 0), u1 = new Vector2(x1 / 2f, 0);
+            Vector3 b0 = new Vector3(p0.x, y0, p0.z), b1 = new Vector3(p1.x, y1, p1.z);
+            Vector3 t0 = new Vector3(p0.x, yTop, p0.z), t1 = new Vector3(p1.x, yTop, p1.z);
+            Vector2 tu0 = new Vector2(x0 / 2f, (yTop - y0) / 2f), tu1 = new Vector2(x1 / 2f, (yTop - y1) / 2f);
+            mb.Quad(b0 + side, t0 + side, t1 + side, b1 + side, u0, tu0, tu1, u1);                  // face avant
+            mb.Quad(b1 - side, t1 - side, t0 - side, b0 - side, u1, tu1, tu0, u0);                  // face arrière
+            mb.Quad(b0 - side, b0 + side, b1 + side, b1 - side, new Vector2(x0 / 2f, 0), new Vector2(x0 / 2f, depth / 2f),
+                    new Vector2(x1 / 2f, depth / 2f), new Vector2(x1 / 2f, 0));                    // dessous courbe
+        }
+    }
+
+    // Un objet (mesh) à partir d'un MeshBuilder, enregistré dans Art/Models/Decor
+    public static GameObject MeshObject(string name, Transform parent, MeshBuilder mb, Material mat, string key)
+    {
+        GameObject g = new GameObject(name);
+        g.transform.SetParent(parent, false);
+        g.AddComponent<MeshFilter>().sharedMesh = SaveMesh(mb.ToMesh(key), MeshFolder + "/" + key + ".asset");
+        g.AddComponent<MeshRenderer>().sharedMaterial = mat;
+        g.isStatic = true;
+        return g;
     }
 
     // Une rangée d'étagères le long d'un mur (de a à b), face vers « inward »
@@ -316,6 +402,7 @@ public static class DecorKit
     // Une bougie (avec ou sans lumière)
     public static void Candle(Transform parent, Vector3 basePos, bool withLight, float range = 5f, float intensity = 1.4f)
     {
+        if (LanternKit.Candle(parent, basePos, withLight, range, intensity)) return;   // modèle du pack
         Transform root = new GameObject("Bougie").transform;
         root.SetParent(parent, false);
         root.position = basePos;
@@ -333,8 +420,8 @@ public static class DecorKit
             Light l = lo.AddComponent<Light>();
             l.type = LightType.Point;
             l.color = new Color32(0xE6, 0xAD, 0x62, 255);   // « Lumière bougie »
-            l.range = range;
-            l.intensity = intensity;
+            l.range = range * 1.25f;
+            l.intensity = intensity * 1.7f;   // lumière chaude plus généreuse (DA)
             l.shadows = LightShadows.None;
             f.candleLight = l;
         }
@@ -343,6 +430,7 @@ public static class DecorKit
     // Un grand chandelier sur pied (laiton, 3 bougies)
     public static void Candelabra(Transform parent, Vector3 floorPos, float height = 1.7f)
     {
+        if (LanternKit.Candelabra(parent, floorPos, height)) return;
         Transform root = new GameObject("Candelabre").transform;
         root.SetParent(parent, false);
         Prim(PrimitiveType.Cylinder, "Pied", root, floorPos + Vector3.up * 0.04f, new Vector3(0.45f, 0.04f, 0.45f), Laiton);
@@ -356,6 +444,7 @@ public static class DecorKit
     // Une applique murale (support + bougie + lumière)
     public static void Sconce(Transform parent, Vector3 wallPos, Vector3 inward, float range = 6f, float intensity = 1.6f)
     {
+        if (LanternKit.Sconce(parent, wallPos, inward, range, intensity)) return;
         Transform root = new GameObject("Applique").transform;
         root.SetParent(parent, false);
         Prim(PrimitiveType.Cube, "Support", root, wallPos + inward * 0.15f, new Vector3(0.12f, 0.12f, 0.12f), Laiton, Quaternion.LookRotation(inward));
@@ -366,6 +455,7 @@ public static class DecorKit
     // Lustre suspendu : couronne de bougies + grande lumière (avec ombres douces)
     public static void Chandelier(Transform parent, Vector3 center, float radius, float ceilingY)
     {
+        if (LanternKit.Chandelier(parent, center, radius, ceilingY)) return;
         Transform root = new GameObject("Lustre").transform;
         root.SetParent(parent, false);
         int n = 12;
@@ -386,8 +476,8 @@ public static class DecorKit
         Light l = lo.AddComponent<Light>();
         l.type = LightType.Point;
         l.color = new Color32(0xE6, 0xAD, 0x62, 255);
-        l.range = 18f;
-        l.intensity = 3.2f;
+        l.range = 24f;
+        l.intensity = 5.5f;
         l.shadows = LightShadows.Soft;
         CandleFlicker f = root.gameObject.AddComponent<CandleFlicker>();
         f.candleLight = l;
@@ -465,7 +555,7 @@ public static class DecorKit
         }
         RenderSettings.skybox = null;
         RenderSettings.ambientMode = AmbientMode.Flat;
-        RenderSettings.ambientLight = new Color32(0x29, 0x24, 0x3E, 255);   // violet nuit
+        RenderSettings.ambientLight = new Color32(0x3A, 0x30, 0x46, 255);   // violet nuit, réchauffé
         RenderSettings.fog = true;
         RenderSettings.fogMode = FogMode.ExponentialSquared;
         RenderSettings.fogColor = new Color32(0x0E, 0x0C, 0x14, 255);
@@ -490,7 +580,7 @@ public static class DecorKit
     public static VolumeProfile Profile()
     {
         VolumeProfile p = AssetDatabase.LoadAssetAtPath<VolumeProfile>(ProfilePath);
-        if (p != null) return p;
+        if (p != null) { Tune(p); return p; }
         p = ScriptableObject.CreateInstance<VolumeProfile>();
         AssetDatabase.CreateAsset(p, ProfilePath);
 
@@ -521,9 +611,25 @@ public static class DecorKit
         chroma.intensity.Override(0.06f);
 
         foreach (VolumeComponent c in p.components) AssetDatabase.AddObjectToAsset(c, p);   // enregistrer dans le fichier
+        Tune(p);
+        return p;
+    }
+
+    // Le « look » final : chaud et lumineux comme les illustrations de référence
+    static void Tune(VolumeProfile p)
+    {
+        if (p.TryGet(out Bloom b)) { b.threshold.Override(0.8f); b.intensity.Override(1.9f); b.scatter.Override(0.78f); }
+        if (p.TryGet(out ColorAdjustments ca))
+        {
+            ca.postExposure.Override(0.9f);
+            ca.contrast.Override(14f);
+            ca.saturation.Override(12f);
+            ca.colorFilter.Override(new Color(1f, 0.95f, 0.9f));   // légèrement doré
+        }
+        if (p.TryGet(out Vignette v)) v.intensity.Override(0.32f);
+        if (p.TryGet(out FilmGrain fg)) fg.intensity.Override(0.12f);
         EditorUtility.SetDirty(p);
         AssetDatabase.SaveAssets();
-        return p;
     }
 
     public static void EnsureFolder(string path)

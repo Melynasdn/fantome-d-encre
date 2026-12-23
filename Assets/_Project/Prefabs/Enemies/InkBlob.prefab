@@ -499,6 +499,7 @@ MonoBehaviour:
   damage: 1
   respawnToSafe: 0
   knockback: 1
+  warning: 
 --- !u!114 &4527176173457972322
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -511,15 +512,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 95c470c1ab094a84b9c0df7083ecb7a0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::InkBlob
-  speed: 1.7
-  turnPause: 0.4
+  speed: 1.2
+  turnPause: 0.7
   wallCheckDistance: 0.6
   ledgeCheckAhead: 0.55
   maxStepDown: 0.3
   obstacleMask:
     serializedVersion: 2
     m_Bits: 129
-  hitRadius: 0.75
+  hitRadius: 0.6
 --- !u!1 &6275400933261012628
 GameObject:
   m_ObjectHideFlags: 0

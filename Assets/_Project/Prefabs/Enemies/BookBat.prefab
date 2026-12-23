@@ -618,6 +618,7 @@ MonoBehaviour:
   damage: 1
   respawnToSafe: 0
   knockback: 1
+  warning: 
 --- !u!114 &5495967883490985984
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -630,14 +631,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d284a6f83c2ba014cb6402d34e34344c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BookBat
-  detectRadius: 7.5
-  maxSpeed: 2.5
-  acceleration: 12
+  detectRadius: 5.5
+  maxSpeed: 1.8
+  acceleration: 6
   returnSpeed: 1.2
   wallMask:
     serializedVersion: 2
     m_Bits: 129
-  hitRadius: 0.7
+  hitRadius: 0.45
   bobHeight: 0.25
   bobSpeed: 2
   flapSpeedIdle: 6

@@ -31,6 +31,7 @@ public class BookBat : MonoBehaviour
     Vector3 home;          // sa place de départ
     bool chasing;
     float flapTime;
+    float cooldown;        // ◆ après une morsure, il rentre chez lui un moment
 
     void Start()
     {
@@ -53,7 +54,8 @@ public class BookBat : MonoBehaviour
     // FixedUpdate : le rythme de la PHYSIQUE (50 fois/s) — c'est là qu'on règle la vitesse d'un Rigidbody
     void FixedUpdate()
     {
-        chasing = CanSeePlayer();
+        if (cooldown > 0f) cooldown -= Time.fixedDeltaTime;
+        chasing = cooldown <= 0f && CanSeePlayer();
 
         Vector3 target;
         float speed;
@@ -112,6 +114,7 @@ public class BookBat : MonoBehaviour
             {
                 hazard.HitPlayer(player);
                 rb.linearVelocity = (transform.position - chest).normalized * 3f;   // il recule après avoir mordu
+                cooldown = 3f;
             }
         }
     }

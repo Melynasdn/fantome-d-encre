@@ -41,6 +41,7 @@ public class Librarian : MonoBehaviour
     Quaternion lookBase;
     Vector3 startPosition;
     Quaternion startRotation;
+    float huntPause;            // ◆ pause après avoir attrapé Plume (laisse le temps de fuir)
 
     void Start()
     {
@@ -178,12 +179,20 @@ public class Librarian : MonoBehaviour
     void Hunt()
     {
         if (player == null || player.IsDead) return;
+        if (huntPause > 0f) { huntPause -= Time.deltaTime; return; }
         MoveTowards(player.transform.position, huntSpeed);
 
         Vector3 d = player.transform.position - transform.position;
         d.y = 0f;
         if (d.magnitude < 1.2f)
-            player.TakeDamage(player.Hearts, transform.position, false);   // attrapé = évanoui
+        {
+            // ◆ Attrapé : −1 cœur, retour à l'entrée de la salle, et Victor recule à sa place
+            player.TakeDamage(1, transform.position, false);
+            if (!player.IsDead) player.RespawnAtCheckpoint();
+            transform.SetPositionAndRotation(startPosition, startRotation);
+            huntPause = 2.5f;
+            if (GameState.Instance != null) GameState.Instance.ShowMessage("Il t'a rattrapé… Cours vers la porte nord !", 3f);
+        }
     }
 
     // Appelé par la séquence de poursuite : la vague d'encre prend le relais
